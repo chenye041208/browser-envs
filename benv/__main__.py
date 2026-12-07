@@ -1,5 +1,5 @@
 """python -m benv"""
 
-from .cli import main
+from .backend.cli import main
 
 raise SystemExit(main())

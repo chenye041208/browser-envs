@@ -15,14 +15,15 @@ import shutil
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import __version__, check, ids
+from .. import __version__
+from . import check, ids
 from .children import ChildError, ChildManager
 from .config import Config
 from .proxy import ProxyError, relay
 from .registry import Instance, Registry
 
 MAX_BODY = 8 * 1024 * 1024
-WEB_DIR = Path(__file__).parent / "web"
+WEB_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 REASONS = {
     200: "OK",
@@ -194,7 +195,7 @@ class BenvServer:
         return _send_json(writer, 404, {"error": "not_found", "path": path})
 
     def _health(self, registry: Registry) -> dict:
-        results = check.run_all()
+        results = check.run_all(self.config.mcp_version)
         return {
             "ok": True,
             "home": str(self.config.home),

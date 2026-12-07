@@ -145,24 +145,24 @@ def check_node() -> Result:
     )
 
 
-def check_mcp() -> Result:
+def check_mcp(required: str = MCP_VERSION) -> Result:
     cli = find_mcp_cli()
     if not cli:
         return Result(
             name="@playwright/mcp",
             ok=False,
             current="未安装",
-            required=MCP_VERSION,
-            hint=f"npm i -g @playwright/mcp@{MCP_VERSION}",
+            required=required,
+            hint=f"npm i -g @playwright/mcp@{required}",
         )
     version = mcp_version_of(cli.parent) or "未知"
-    ok = version == MCP_VERSION
+    ok = version == required
     return Result(
         name="@playwright/mcp",
         ok=ok,
         current=f"{version}（{cli}）",
-        required=MCP_VERSION,
-        hint="" if ok else f"npm i -g @playwright/mcp@{MCP_VERSION}",
+        required=required,
+        hint="" if ok else f"npm i -g @playwright/mcp@{required}",
     )
 
 
@@ -198,8 +198,9 @@ def check_registry() -> Result:
     return Result(name="注册", ok=True, current=str(home), required="已注册")
 
 
-def run_all() -> list[Result]:
-    return [check_python(), check_node(), check_mcp(), check_chrome(), check_registry()]
+def run_all(mcp_version: str | None = None) -> list[Result]:
+    required = mcp_version or MCP_VERSION
+    return [check_python(), check_node(), check_mcp(required), check_chrome(), check_registry()]
 
 
 def all_ok(results: list[Result]) -> bool:

@@ -8,7 +8,8 @@ import os
 import sys
 from pathlib import Path
 
-from . import __version__, check, config
+from .. import __version__
+from . import check, config
 from .children import ChildManager
 from .registry import Registry
 from .server import BenvServer
@@ -36,7 +37,7 @@ def _report_load_error(exc: Exception) -> None:
         print("配置文件有问题：", file=sys.stderr)
         for problem in exc.problems:
             print(f"  - {problem}", file=sys.stderr)
-        print("改完再试；参数说明见 python -m benv config 或 docs/ADR-002.md", file=sys.stderr)
+        print("改完再试；参数说明见 python -m benv config 或 docs/ADR/archive/002/ADR.md", file=sys.stderr)
     else:
         print(str(exc), file=sys.stderr)
 
@@ -59,7 +60,15 @@ def _print_check(results: list[check.Result]) -> None:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    results = check.run_all()
+    cfg: config.Config | None = None
+    try:
+        cfg = config.Config.load()
+    except config.NotRegistered:
+        pass  # 未注册时按代码里的默认版本检查，注册状态那一项会报出来
+    except config.ConfigError as exc:
+        _report_load_error(exc)
+        return 1
+    results = check.run_all(cfg.mcp_version if cfg else None)
     if args.json:
         payload = [
             {
@@ -125,6 +134,18 @@ def cmd_serve(args: argparse.Namespace) -> int:
     missing = [name for name, value in (("Node", node), ("@playwright/mcp", mcp_cli)) if not value]
     if missing:
         print(f"缺少依赖：{'、'.join(missing)}；先运行 python -m benv check", file=sys.stderr)
+        return 1
+
+    # config 里的 mcpVersion 是「要求版本」：子进程跑的是全局安装的那份，
+    # 版本不符直接拒绝启动，避免用错版本跑起来。
+    installed = check.mcp_version_of(mcp_cli.parent)
+    if installed != cfg.mcp_version:
+        print(
+            f"@playwright/mcp 版本不符：config 要求 {cfg.mcp_version}，已安装 {installed or '未知'}",
+            file=sys.stderr,
+        )
+        print(f"  安装要求版本：npm i -g @playwright/mcp@{cfg.mcp_version}", file=sys.stderr)
+        print(f"  或把 {cfg.path} 里的 mcpVersion 改成 {installed or '已安装版本'}", file=sys.stderr)
         return 1
 
     manager = ChildManager(cfg, node, mcp_cli)

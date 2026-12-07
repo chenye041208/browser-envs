@@ -1,7 +1,8 @@
 """运行配置：数据目录、监听地址、端口、空闲阈值。
 
 配置写在 `<数据目录>/config.json`，`init` 时生成全部键与默认值；
-加载即校验，不合法直接拒绝，不静默回退默认值。见 docs/ADR-002.md。
+加载即校验，不合法直接拒绝，不静默回退默认值。见 docs/ADR/archive/002/ADR.md。
+不认识的键（多半是拼错）同样拒绝，避免写错的键被悄悄忽略。
 """
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+CONFIG_VERSION = 1  # 配置文件格式版本，不是可调参数
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8930
 DEFAULT_INTERNAL_PORT_START = 19000
@@ -25,6 +27,7 @@ VERSION_RE = re.compile(r"^\d+\.\d+\.\d+")
 
 # 参数说明：给 `benv config` 和文档共用
 PARAM_DOCS: dict[str, str] = {
+    "version": "配置文件格式版本，程序写入，不要改",
     "host": "监听地址；改成 0.0.0.0 才对局域网开放",
     "port": "对外端口，所有实例共用",
     "browser": "浏览器，当前只允许 chrome",
@@ -32,9 +35,12 @@ PARAM_DOCS: dict[str, str] = {
     "internalPortEnd": "子进程内部端口段终点",
     "idleMinutes": "实例空闲多久回收，0 为不回收",
     "browserIdleMinutes": "浏览器空闲多久自关，0 为不关",
-    "mcpVersion": "子进程使用的 @playwright/mcp 版本",
+    "mcpVersion": "服务要求的 @playwright/mcp 版本；启动时校验，不符拒绝启动",
     "home": "数据目录，init 写入，不建议手改",
 }
+
+# 白名单：配置里只允许这些键，其余（含拼错的）一律拒绝
+ALLOWED_KEYS = frozenset(PARAM_DOCS)
 
 
 class ConfigError(RuntimeError):
@@ -122,7 +128,7 @@ class Config:
 
     def to_dict(self) -> dict:
         return {
-            "version": 1,
+            "version": CONFIG_VERSION,
             "home": str(self.home),
             "host": self.host,
             "port": self.port,
@@ -156,6 +162,19 @@ class Config:
             raise ConfigError([f"{config_path} 顶层必须是对象"])
 
         problems: list[str] = []
+
+        unknown = sorted(set(data) - ALLOWED_KEYS)
+        if unknown:
+            problems.append(
+                f"不认识的键：{'、'.join(unknown)}；"
+                f"允许的键：{'、'.join(sorted(ALLOWED_KEYS))}"
+            )
+        if _as_int(data, "version", CONFIG_VERSION, problems) != CONFIG_VERSION:
+            problems.append(
+                f"配置版本 {data.get('version')!r} 不是本程序支持的 {CONFIG_VERSION}；"
+                "用对应版本的 benv，或重新 init"
+            )
+
         cfg = cls(
             home=root,
             host=_as_text(data, "host", DEFAULT_HOST, problems),
