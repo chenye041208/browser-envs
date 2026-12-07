@@ -48,6 +48,7 @@ python -m benv serve
 ```
 
 前台常驻，Ctrl+C 停。服务不在跑，所有客户端都连不上。
+要给客户端用、又不想占着一个终端，按下面「按需启动与停止」后台起。
 
 ### 4. 建实例
 
@@ -70,6 +71,26 @@ curl.exe -X POST http://127.0.0.1:8930/api/instances ^
 ```
 
 之后正常用。实例没启动时，第一次请求会自动拉起（约 1 秒），空闲 30 分钟自动回收。
+
+## 按需启动与停止
+
+服务没有装成开机自启：用之前先确认它在不在，不在就起，用完可以停。
+
+```powershell
+curl.exe -s -o NUL -w "%{http_code}" http://127.0.0.1:8930/api/health
+```
+
+- `200`：在跑，直接用
+- 连不上（`000`）：在技能目录后台起一个，不弹窗口，输出进数据目录日志
+
+```powershell
+Start-Process pythonw -ArgumentList '-B','-m','benv','serve' -WorkingDirectory <技能目录>
+```
+
+- 想看前台输出、调试就用 `python -m benv serve`，Ctrl+C 停
+- 停服务：`Get-NetTCPConnection -LocalPort 8930 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }`
+- 日志：`<数据目录>\logs\serve.out.log`、`serve.err.log`
+- 重启机器或退出登录后不会自己回来，按上面重新起
 
 ## 排障
 
@@ -137,8 +158,8 @@ curl.exe -X POST http://127.0.0.1:8930/api/instances ^
 发布地址（public 仓库的 Release 附件，包内是 `browser-envs/` 目录）：
 
 ```
-https://github.com/chenye041208/browser-envs/releases/download/v0.1.0/benv-skill-0.1.0.zip
+https://github.com/chenye041208/browser-envs/releases/download/v0.1.1/benv-skill-0.1.1.zip
 ```
 
 解压到 skills 目录即可；数据在数据目录里，换包不影响实例与登录态。
-升级时把地址里的 `v0.1.0` 与文件名一起换成新版本。
+升级时把地址里的 `v0.1.1` 与文件名一起换成新版本。

@@ -15,9 +15,32 @@ from .registry import Registry
 from .server import BenvServer
 
 
+def _attach_log_streams() -> None:
+    """pythonw 这类没有控制台的启动方式下 sys.stdout/stderr 是 None，print 会直接崩；
+    接到数据目录的日志，后台起服务时启动信息和报错都能查到。"""
+    try:
+        home = config.find_home()
+    except (config.NotRegistered, config.ConfigError):
+        home = None
+    base = Path(home) if home else Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "benv"
+    log_dir = base / "logs"
+    try:
+        log_dir.mkdir(parents=True, exist_ok=True)
+        if sys.stdout is None:
+            sys.stdout = open(log_dir / "serve.out.log", "a", encoding="utf-8", buffering=1)
+        if sys.stderr is None:
+            sys.stderr = open(log_dir / "serve.err.log", "a", encoding="utf-8", buffering=1)
+    except OSError:
+        pass
+
+
 def _force_utf8() -> None:
     """Windows 控制台默认 GBK，中文和 ✓ 会直接报错；统一成 UTF-8。"""
+    if sys.stdout is None or sys.stderr is None:
+        _attach_log_streams()
     for stream in (sys.stdout, sys.stderr):
+        if stream is None:
+            continue
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, OSError):

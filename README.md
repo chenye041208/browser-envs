@@ -22,7 +22,7 @@ http://127.0.0.1:8930/<实例ID>
 skill 包发布在 Release 附件里，解压得到的 `browser-envs/` 目录就是一个可整体放置的 skill：
 
 ```
-https://github.com/chenye041208/browser-envs/releases/download/v0.1.0/benv-skill-0.1.0.zip
+https://github.com/chenye041208/browser-envs/releases/download/v0.1.1/benv-skill-0.1.1.zip
 ```
 
 最新版本见 [Releases](https://github.com/chenye041208/browser-envs/releases)。
@@ -34,7 +34,7 @@ https://github.com/chenye041208/browser-envs/releases/download/v0.1.0/benv-skill
 
 1. **检查依赖**：`python -m benv check` — 逐项检查 Python、Node、`@playwright/mcp`、Chrome、注册状态
 2. **注册**：`python -m benv init --home D:\data\browser-envs` — 只问数据放哪，然后写 `config.json`
-3. **启动服务**：`python -m benv serve` — 前台常驻，Ctrl+C 停
+3. **启动服务**：`python -m benv serve` — 前台常驻，Ctrl+C 停；不想占终端就 `Start-Process pythonw -ArgumentList '-B','-m','benv','serve'` 后台起（不弹窗，日志在数据目录）
 4. **建实例**：打开 `http://127.0.0.1:8930/`，填名称和备注；或 `POST /api/instances`
 5. **配客户端**：把 `http://127.0.0.1:8930/<实例ID>` 贴进客户端 MCP 配置
 

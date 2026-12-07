@@ -17,6 +17,9 @@ from .config import MCP_VERSION, find_home
 MIN_PYTHON = (3, 10)
 MIN_NODE = 20
 
+# pythonw 这类没有控制台的启动方式下，子进程默认会弹一个控制台窗口；统一隐藏掉
+CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
+
 
 @dataclass
 class Result:
@@ -35,6 +38,7 @@ def _run(cmd: list[str], timeout: int = 20) -> tuple[int, str, str]:
             text=True,
             timeout=timeout,
             shell=False,
+            creationflags=CREATE_NO_WINDOW,
         )
         return proc.returncode, (proc.stdout or "").strip(), (proc.stderr or "").strip()
     except (OSError, subprocess.SubprocessError) as exc:

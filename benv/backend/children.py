@@ -203,6 +203,7 @@ class ChildManager:
                 subprocess.run,
                 ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
                 capture_output=True,
+                creationflags=CREATE_NO_WINDOW,
             )
         else:
             proc.terminate()
@@ -249,7 +250,11 @@ class ChildManager:
 
 def _kill_pid(pid: int) -> None:
     if sys.platform == "win32":
-        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+        subprocess.run(
+            ["taskkill", "/PID", str(pid), "/T", "/F"],
+            capture_output=True,
+            creationflags=CREATE_NO_WINDOW,
+        )
     else:
         try:
             os.kill(pid, 15)
