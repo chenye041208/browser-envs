@@ -46,7 +46,7 @@
 5. **下载地址形态**：
 
    ```
-   https://github.com/<OWNER>/<REPO>/releases/download/v0.1.0/benv-skill-0.1.0.zip
+   https://github.com/chenye041208/browser-envs/releases/download/v0.1.0/benv-skill-0.1.0.zip
    ```
 
    地址里的 tag 一旦推送即冻结，之后改主分支、改写历史都不影响它指向的树。
@@ -54,6 +54,11 @@
    别人粘到浏览器里只会得到 404——"一个地址直接下载"在私有仓库上不成立，没有第二种办法。
 7. **不走 PyPI**。本项目 `dependencies = []`、纯标准库，解压即可运行；
    PyPI 只增加一个不可逆环节（同版本号不可重传）和对账号的依赖，对"下载即用"没有增益。
+8. **发布由 tag 触发的 workflow 完成**：推 `v*` tag 后，`.github/workflows/release.yml`
+   校验 tag、`pyproject.toml`、`benv/__init__.py` 三处版本一致，按第 3 条命令打包，
+   验收第 1 条规定的 22 个文件，再把附件挂到同名 Release。
+   workflow 必须已经落在被 tag 的那个提交里；推 tag 是每次发版唯一的手工动作。
+   CI 只跑 git 与 python3，不装 Node / 浏览器，也不做真机验证。
 
 ## 备选方案
 
@@ -74,7 +79,9 @@
 
 **代价**
 
-- 每发一版要手工跑一次打包并上传附件；tag 与附件是两个动作，可能只做了其中一个。
+- 每发一版只需推一个 tag，附件由 workflow 生成；版本号仍要人工对齐，不一致会被 workflow 直接挡住。
+- workflow 本身成为发版链路上的新件：它是唯一跑在 CI 上的东西，改坏了就发不出去；
+  它只依赖 git、python3 与 `gh`，没有构建步骤，出错面比自建构建小。
 - 版本号出现在三个独立位置：tag、附件文件名、`pyproject.toml` 与 `benv/__init__.py`，需人工对齐。
 - 仓库名进入下载地址，仓库一旦改名，旧地址失效。
 
@@ -89,11 +96,9 @@
 
 ## 待定
 
-- **仓库名与 owner**：未定。定下来之前无法写出要放进 `SKILL.md` 的具体下载地址。
-- **是否在 0.1.0 首次发布时就自动化**（tag 触发 workflow 生成并挂载附件），还是先手工发一版、
-  看清流程后再决定。倾向后者：先手工，等第二个使用者出现再上 workflow。
 - **版本号是否收敛为单一来源**：用 `dynamic = ["version"]` + `[tool.setuptools.dynamic]`
   让 `pyproject.toml` 从 `benv/__init__.py` 读取，消除两处不同步的风险。
+  现在由 workflow 的版本校验兜底，不一致会直接失败，暂不急着改。
 
 ## 变更记录
 
@@ -109,3 +114,6 @@
   22 个文件、`browser-envs/` 前缀、无 `__pycache__`；解压后 check/init/serve/管理页/MCP 全通。
   同时把 `package-data` 补成 `frontend/*`、`frontend/css/*`、`frontend/js/*`（否则 pip 安装形态管理页白屏），
   并把「包内行尾随 `.gitattributes`」写进约束。tag 与 Release 附件未做，仓库 owner/name 仍待定。
+- 2026-12-07 定仓与自动化：仓库定为 `chenye041208/browser-envs`（public），下载地址落定；
+  「先手工发一版」的待定作废，改为第 8 条——推 tag 触发 workflow（三处版本校验 → 打包 → 22 文件验收 → 挂附件），
+  `SKILL.md` 增加「来源与更新」一节写入具体地址。

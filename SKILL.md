@@ -131,3 +131,14 @@ curl.exe -X POST http://127.0.0.1:8930/api/instances ^
 
 - **一个实例同一时间只服务一条在用会话**：第二个客户端连得上，但真正操作浏览器时会报 `Browser is already in use`。浏览器空闲 10 分钟会自己关掉，之后别的客户端就能接管；要并发就给两个项目各开一个实例、各配一条地址。
 - 服务默认只监听 `127.0.0.1`；要让别的机器连，改 `config.json` 里的 `host`，并自行处理防火墙。
+
+## 来源与更新
+
+发布地址（public 仓库的 Release 附件，包内是 `browser-envs/` 目录）：
+
+```
+https://github.com/chenye041208/browser-envs/releases/download/v0.1.0/benv-skill-0.1.0.zip
+```
+
+解压到 skills 目录即可；数据在数据目录里，换包不影响实例与登录态。
+升级时把地址里的 `v0.1.0` 与文件名一起换成新版本。

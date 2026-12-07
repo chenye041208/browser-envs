@@ -9,8 +9,8 @@
 | M1 版本与元数据 | 版本三处对齐；`package-data` 补 `frontend/css/*`、`frontend/js/*` | 完成 | `pkgdata_check.py` 11/11 |
 | M2 打包 | 按 ADR 第 3 条生成 `dist/benv-skill-0.1.0.zip`，验收 22 个文件 | 完成 | `build_release.py` 12/12 |
 | M3 分发包实跑 | 解压成独立 skill 目录，跑 check → init → serve → 管理页 → 实例 → MCP → 删除 | 完成 | `runtime_check.py` 50/50 |
-| M4 tag + Release 附件 | 先提交、再打 `v0.1.0`；附件需要 public 仓库 | 未做 | 卡在仓库 owner/name（见 ADR「待定」） |
-| M5 SKILL.md 下载地址 | 依赖 M4 | 未做 | 同上 |
+| M4 tag + Release 附件 | 推 `v0.1.0` 触发 workflow：版本校验 → 打包 → 22 文件验收 → 挂附件 | 已就位，等首次试跑 | `.github/workflows/release.yml` |
+| M5 SKILL.md 下载地址 | 写入 `chenye041208/browser-envs` 的具体地址 | 完成 | `SKILL.md`「来源与更新」 |
 
 ## 验证记录
 
@@ -54,6 +54,12 @@
 
 - `python tests/test_static_assets.py`、`python tests/test_delete_instance.py`：均通过（本轮只改打包元数据）。
 
+**发布自动化（`.github/workflows/release.yml`，等 `v0.1.0` 试跑）**
+
+推 `v*` tag 触发，四步：检出被打 tag 的提交 → 三处版本对齐（tag / `pyproject.toml` / `benv/__init__.py`）
+→ 按 ADR 第 3 条 `git archive` 打包 → 按 ADR 第 1 条验收 22 个文件 → 挂同名 Release。
+CI 只跑 git 与 python3，不装 Node / 浏览器；包内容清单用 `git ls-tree` 从提交树推出来，不另维护一份。
+
 ## 例外与边界
 
 - **真实 `git archive` 未在本仓执行**：本机工作区未提交，产物由隔离临时仓生成，内容等价，
@@ -66,6 +72,8 @@
 - **MCP 只验证到 `initialize` + `tools/list`**：没有做真实页面导航；浏览器链路已由
   [ADR-004 的真机验证](../004/PLAN.md)覆盖，本轮只证明分发包里的代码能拉起子进程并转发。
 - **验证脚本不入库**：在 `.tmp-003/`，被 `.gitignore` 的 `.tmp-*/` 覆盖，做法与 ADR-004 的 `verify_all.py` 一致。
+- **CI 与本地环境不同**：runner 上 `core.autocrlf` 为 false，`.gitattributes` 的 `eol=lf` 同时生效，
+  包内仍是 LF；workflow 的验收会挡住清单漂移，但 CI 不跑真机 MCP（那部分靠本机 50/50 的验证）。
 - 服务是被 terminate 停的，`state/server.json` 有残留；下次 `serve` 会覆盖，子进程登记由 `clean_stale` 清理。
 
 ## 进度
@@ -75,5 +83,5 @@
 | M1 | 完成 | `package-data` 覆盖 css/js；版本三处一致 |
 | M2 | 完成 | 12/12；`dist/benv-skill-0.1.0.zip` 22 个文件 |
 | M3 | 完成 | 50/50；解压后即可跑通全流程 |
-| M4 | 未做 | 需提交 + tag + public 仓库 + 上传附件 |
-| M5 | 未做 | 依赖 M4 的真实地址 |
+| M4 | 已就位 | workflow 随仓库进 main，等 `v0.1.0` 试跑 |
+| M5 | 完成 | `SKILL.md` 已写具体下载地址 |
