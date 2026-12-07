@@ -9,7 +9,7 @@
 | M1 版本与元数据 | 版本三处对齐；`package-data` 补 `frontend/css/*`、`frontend/js/*` | 完成 | `pkgdata_check.py` 11/11 |
 | M2 打包 | 按 ADR 第 3 条生成 `dist/benv-skill-0.1.0.zip`，验收 22 个文件 | 完成 | `build_release.py` 12/12 |
 | M3 分发包实跑 | 解压成独立 skill 目录，跑 check → init → serve → 管理页 → 实例 → MCP → 删除 | 完成 | `runtime_check.py` 50/50 |
-| M4 tag + Release 附件 | 推 `v0.1.0` 触发 workflow：版本校验 → 打包 → 22 文件验收 → 挂附件 | 已就位，等首次试跑 | `.github/workflows/release.yml` |
+| M4 tag + Release 附件 | 推 `v0.1.0` 触发 workflow：版本校验 → 打包 → 22 文件验收 → 挂附件 | 完成 | [run 47800662498](https://github.com/chenye041208/browser-envs/actions/runs/47800662498) |
 | M5 SKILL.md 下载地址 | 写入 `chenye041208/browser-envs` 的具体地址 | 完成 | `SKILL.md`「来源与更新」 |
 
 ## 验证记录
@@ -54,16 +54,26 @@
 
 - `python tests/test_static_assets.py`、`python tests/test_delete_instance.py`：均通过（本轮只改打包元数据）。
 
-**发布自动化（`.github/workflows/release.yml`，等 `v0.1.0` 试跑）**
+**发布自动化（`.github/workflows/release.yml`）**
 
 推 `v*` tag 触发，四步：检出被打 tag 的提交 → 三处版本对齐（tag / `pyproject.toml` / `benv/__init__.py`）
 → 按 ADR 第 3 条 `git archive` 打包 → 按 ADR 第 1 条验收 22 个文件 → 挂同名 Release。
 CI 只跑 git 与 python3，不装 Node / 浏览器；包内容清单用 `git ls-tree` 从提交树推出来，不另维护一份。
 
+`v0.1.0` 试跑：五步全绿，推 tag 到附件可下载约 9 秒（[run 47800662498](https://github.com/chenye041208/browser-envs/actions/runs/47800662498)）。
+
+**Release 附件（匿名下载，6/6 通过）**
+
+- 不带任何登录态 `GET .../releases/download/v0.1.0/benv-skill-0.1.0.zip` → 200，53 816 字节。
+- 条目清单与 `git ls-tree v0.1.0 SKILL.md pyproject.toml benv` 完全一致：22 个文件 + 6 个目录条目。
+- 每个条目字节与 `git show v0.1.0:<path>` 一致；无 `__pycache__`、`.pyc`、`docs/`、`tests/`、`.agents/`。
+- sha256 `a4997497…4726` 与 GitHub 记录的 asset digest 相同。
+- 用这份下载件解压成 skill 目录重跑完整流程：50/50（脚本同上，换的是下载件）。
+
 ## 例外与边界
 
-- **真实 `git archive` 未在本仓执行**：本机工作区未提交，产物由隔离临时仓生成，内容等价，
-  但「打包前 `git status --porcelain` 必须为空」这条前置条件还没有被真跑过一次。
+- **打包前置条件已真跑**：提交后工作区干净，`git archive HEAD` 在本仓直接跑通（先本地、后 CI 各一次），
+  隔离临时仓只是提交前的那一轮验证。
 - **`git archive` 会按工作区规则做行尾转换**：隔离仓一开始漏了 `.gitattributes`，全局 `core.autocrlf=true`
   就把 CRLF 打进了包；补上本仓的 `* text=auto eol=lf` 后与工作区字节一致。这条已写回 ADR 的「约束」。
 - **本机 pip 路径走不通**：Python 3.13 的 `tempfile` 给临时目录加了低完整性标签，DSH 沙箱下
@@ -83,5 +93,5 @@ CI 只跑 git 与 python3，不装 Node / 浏览器；包内容清单用 `git ls
 | M1 | 完成 | `package-data` 覆盖 css/js；版本三处一致 |
 | M2 | 完成 | 12/12；`dist/benv-skill-0.1.0.zip` 22 个文件 |
 | M3 | 完成 | 50/50；解压后即可跑通全流程 |
-| M4 | 已就位 | workflow 随仓库进 main，等 `v0.1.0` 试跑 |
+| M4 | 完成 | 推 tag 触发 workflow 全绿，Release 附件匿名可下载 |
 | M5 | 完成 | `SKILL.md` 已写具体下载地址 |
