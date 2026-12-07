@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 
-from .config import Config, PORT_RANGE
+from .config import Config
 
 READY_TIMEOUT = 25.0
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
@@ -93,7 +93,8 @@ class ChildManager:
             return child
 
     async def _pick_port(self) -> int:
-        start, end = PORT_RANGE
+        start = self.config.internal_port_start
+        end = self.config.internal_port_end
         used = {c.port for c in self._children.values()}
         for port in range(start, end + 1):
             if port in used or port in self._reserved:
@@ -130,7 +131,7 @@ class ChildManager:
                     str(self.mcp_cli),
                     "--port", str(port),
                     "--host", "127.0.0.1",
-                    "--browser", "chrome",
+                    "--browser", self.config.browser,
                     "--user-data-dir", str(profile),
                     "--output-dir", str(output_dir),
                     "--idle-timeout", str(browser_idle_ms),

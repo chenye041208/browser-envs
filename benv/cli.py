@@ -31,6 +31,16 @@ def _force_utf8() -> None:
             pass
 
 
+def _report_load_error(exc: Exception) -> None:
+    if isinstance(exc, config.ConfigError):
+        print("配置文件有问题：", file=sys.stderr)
+        for problem in exc.problems:
+            print(f"  - {problem}", file=sys.stderr)
+        print("改完再试；参数说明见 python -m benv config 或 docs/ADR-002.md", file=sys.stderr)
+    else:
+        print(str(exc), file=sys.stderr)
+
+
 def _print_check(results: list[check.Result]) -> None:
     width = max(len(r.name) for r in results) + 2
     print("环境自检\n")
@@ -95,6 +105,7 @@ def cmd_init(args: argparse.Namespace) -> int:
         pointer.write_text(str(home), encoding="utf-8")
 
     print(f"已注册：{home}")
+    print(f"  配置  {cfg.path}")
     print(f"  监听  {cfg.host}:{cfg.port}")
     print(f"  MCP   {cfg.mcp_version}")
     print(f"  实例  0 个")
@@ -105,8 +116,8 @@ def cmd_init(args: argparse.Namespace) -> int:
 def cmd_serve(args: argparse.Namespace) -> int:
     try:
         cfg = config.Config.load()
-    except config.NotRegistered as exc:
-        print(str(exc), file=sys.stderr)
+    except (config.NotRegistered, config.ConfigError) as exc:
+        _report_load_error(exc)
         return 1
 
     node = check.find_node()
@@ -128,8 +139,8 @@ def cmd_serve(args: argparse.Namespace) -> int:
 def cmd_status(args: argparse.Namespace) -> int:
     try:
         cfg = config.Config.load()
-    except config.NotRegistered as exc:
-        print(str(exc), file=sys.stderr)
+    except (config.NotRegistered, config.ConfigError) as exc:
+        _report_load_error(exc)
         return 1
     registry = Registry.load(cfg.registry_path)
     data = {
@@ -150,6 +161,41 @@ def cmd_status(args: argparse.Namespace) -> int:
     for inst in registry.values():
         label = inst.name or "（未命名）"
         print(f"  - {inst.id}  {label}  {cfg.mcp_url(inst.id)}")
+    return 0
+
+
+def cmd_config(args: argparse.Namespace) -> int:
+    try:
+        cfg = config.Config.load()
+    except (config.NotRegistered, config.ConfigError) as exc:
+        _report_load_error(exc)
+        return 1
+
+    effective = cfg.to_dict()
+    if args.json:
+        print(
+            json.dumps(
+                {"path": str(cfg.path), "valid": True, "config": effective},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+
+    print(f"配置文件 {cfg.path}")
+    print("校验     通过\n")
+
+    rows = [
+        (key, str(effective.get(key, "")), note)
+        for key, note in config.PARAM_DOCS.items()
+        if key != "home"
+    ]
+    key_width = max(len(r[0]) for r in rows) + 2
+    value_width = max(len(r[1]) for r in rows) + 2
+    print(f"{'键'.ljust(key_width)}{'当前值'.ljust(value_width)}说明")
+    for key, value, note in rows:
+        print(f"{key.ljust(key_width)}{value.ljust(value_width)}{note}")
+    print("\n改完需要重启 serve 才生效")
     return 0
 
 
@@ -174,6 +220,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_status = sub.add_parser("status", help="查看配置与实例")
     p_status.add_argument("--json", action="store_true")
     p_status.set_defaults(func=cmd_status)
+
+    p_config = sub.add_parser("config", help="查看可调参数与当前值")
+    p_config.add_argument("--json", action="store_true")
+    p_config.set_defaults(func=cmd_config)
 
     return parser
 

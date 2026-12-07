@@ -95,14 +95,32 @@ curl.exe -X POST http://127.0.0.1:8930/api/instances ^
 
 ```
 <数据目录>/
-├── config.json
-├── instances.json
+├── config.json            运行参数，可手改（改完重启 serve）
+├── instances.json         实例清单，程序维护，不要手改
 ├── profiles/<实例ID>/     Chrome profile（登录态在这）
+├── output/<实例ID>/       快照等产物
 ├── logs/
 └── state/
 ```
 
 删实例会连 profile 一起删，不可恢复。
+
+## 可调参数
+
+全在 `<数据目录>/config.json`，用 `python -m benv config` 可以看当前值和说明。
+改之前先看一眼 `python -m benv config` 里的校验结果；改错了服务会拒绝启动并指出哪个键不对。
+
+| 键 | 默认 | 说明 |
+| --- | --- | --- |
+| `host` | `127.0.0.1` | 监听地址，改 `0.0.0.0` 才对局域网开放 |
+| `port` | `8930` | 对外端口，所有实例共用 |
+| `browser` | `chrome` | 当前只允许 chrome |
+| `internalPortStart` / `internalPortEnd` | `19000` / `19099` | 子进程内部端口段，不能与 `port` 重叠 |
+| `idleMinutes` | `30` | 实例空闲多久回收，`0` 不回收 |
+| `browserIdleMinutes` | `10` | 浏览器空闲多久自关，`0` 不关 |
+| `mcpVersion` | `0.0.86` | 子进程使用的 @playwright/mcp 版本 |
+
+决策依据见 `docs/ADR-002.md`。
 
 ## 注意
 
