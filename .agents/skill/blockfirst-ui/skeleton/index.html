@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>灰白块骨架</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<header class="bar">
+  <span class="bar-title">灰白块骨架</span>
+  <button class="btn-back" id="back" hidden>← 返回</button>
+  <div class="seg" id="seg" role="group" aria-label="断点">
+    <button data-k="desktop" aria-pressed="true">桌面 1440</button>
+    <button data-k="tablet" aria-pressed="false">平板 820</button>
+    <button data-k="mobile" aria-pressed="false">手机 390</button>
+  </div>
+  <span class="bar-stat" id="stat"></span>
+</header>
+
+<main class="shell">
+  <section class="viewport" id="viewport">
+    <div class="fit" id="fit">
+      <div class="stage" id="stage">
+        <div class="page" id="page"></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="ins" id="ins" aria-live="polite">
+    <p class="ins-empty">点一个灰白块看详情。<br>双击进入这块的内部设计。</p>
+  </aside>
+</main>
+
+<script>
+/* ============================================================================
+   改这里：每个块写 name、purpose、items（装什么）、areas（三个断点各占几列几行）。
+   想给某块设计内部，加 inside 数组，坐标是这块自己的局部格子（从 1 开始）。
+   ========================================================================== */
+
+const BP = {
+  desktop: { width: 1440, cols: 12, row: 48.5,  gap: 12 },
+  tablet:  { width: 820,  cols: 8,  row: 40,    gap: 12 },
+  mobile:  { width: 390,  cols: 4,  row: 38.25, gap: 12 },
+};
+
+const BLOCKS = [
+  { name: "页头", purpose: "品牌与全局入口",
+    items: ["Logo", "产品名", "全局菜单"],
+    areas: { desktop: [1, 3, 1, 3],   tablet: [1, 3, 1, 4],  mobile: [1, 4, 1, 4] } },
+
+  { name: "筛选", purpose: "时间范围与维度",
+    items: ["时间范围", "维度选择", "导出"],
+    areas: { desktop: [4, 12, 1, 3],  tablet: [4, 8, 1, 4],  mobile: [1, 4, 5, 8] } },
+
+  { name: "指标 1", purpose: "活跃用户",
+    items: ["指标名", "当前值", "环比"],
+    areas: { desktop: [1, 4, 4, 8],   tablet: [1, 3, 5, 8],  mobile: [1, 4, 9, 13] },
+    inside: [
+      { name: "当前值", purpose: "最大的那个数",
+        areas: { desktop: [1, 4, 1, 3], tablet: [1, 2, 1, 4], mobile: [1, 4, 1, 3] } },
+      { name: "环比", purpose: "涨跌与幅度",
+        areas: { desktop: [1, 2, 4, 5], tablet: [3, 3, 1, 2], mobile: [1, 2, 4, 5] } },
+      { name: "趋势", purpose: "迷你折线",
+        areas: { desktop: [3, 4, 4, 5], tablet: [3, 3, 3, 4], mobile: [3, 4, 4, 5] } },
+    ] },
+
+  { name: "指标 2", purpose: "转化率",
+    items: ["指标名", "当前值", "环比"],
+    areas: { desktop: [5, 8, 4, 8],   tablet: [4, 6, 5, 8],  mobile: [1, 4, 14, 18] } },
+
+  { name: "指标 3", purpose: "次日留存",
+    items: ["指标名", "当前值", "环比"],
+    areas: { desktop: [9, 12, 4, 8],  tablet: [7, 8, 5, 8],  mobile: [1, 4, 19, 23] } },
+
+  { name: "趋势图", purpose: "按日走势",
+    items: ["折线图", "图例", "时间粒度切换"],
+    areas: { desktop: [1, 8, 9, 17],  tablet: [1, 4, 9, 16], mobile: [1, 4, 24, 30] } },
+
+  { name: "告警", purpose: "异常列表与处理入口",
+    items: ["未处理条数", "告警条目", "处理入口"],
+    areas: { desktop: [9, 12, 9, 17], tablet: [5, 8, 9, 16], mobile: [1, 4, 31, 38] } },
+];
+
+/* ============================================================================
+   下面是渲染，不用改。
+   ========================================================================== */
+
+const state = { bp: "desktop", path: [], sel: null };
+const bpx = (n) => `${n}px`;
+
+// 弹簧缓动。位移用弹簧，不用固定时长的 ease。
+// 阻尼比约 0.85：过冲 0.6%，到位就停，不回弹。想让更硬就把时长调短。
+const SPRING = "linear(0, 0.058 4.2%, 0.188 8.3%, 0.341 12.5%, 0.491 16.7%, 0.622 20.8%,"
+  + " 0.731 25%, 0.817 29.2%, 0.881 33.3%, 0.927 37.5%, 0.959 41.7%, 0.98 45.8%,"
+  + " 0.993 50%, 1 54.2%, 1.004 58.3%, 1.006 62.5%, 1.006 66.7%, 1.006 70.8%,"
+  + " 1.005 75%, 1.004 79.2%, 1.003 83.3%, 1.002 87.5%, 1.002 91.7%, 1.001 95.8%, 1)";
+const DURATION = 380;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const els = {
+  page: document.getElementById("page"),
+  stage: document.getElementById("stage"),
+  fit: document.getElementById("fit"),
+  viewport: document.getElementById("viewport"),
+  stat: document.getElementById("stat"),
+  seg: document.getElementById("seg"),
+  ins: document.getElementById("ins"),
+  back: document.getElementById("back"),
+};
+
+/* 块元素按名字存着，切换时复用，不重建。
+   重建会让上一帧的动画状态丢掉，切换看起来就是"重置再飞过去"。 */
+const byName = new Map();
+let stageScale = 1;
+
+function level() {
+  const bp = BP[state.bp];
+  const colW = (bp.width - bp.gap * (bp.cols - 1)) / bp.cols;
+
+  if (!state.path.length) {
+    const rows = Math.max(...BLOCKS.map((b) => b.areas[state.bp][3]));
+    return { blocks: BLOCKS, cols: bp.cols, rows, width: bp.width, bp };
+  }
+
+  const parent = BLOCKS.find((b) => b.name === state.path[0]);
+  const a = parent.areas[state.bp];
+  const cols = a[1] - a[0] + 1;
+  const rows = a[3] - a[2] + 1;
+  return {
+    blocks: parent.inside || [],
+    cols, rows,
+    width: cols * colW + (cols - 1) * bp.gap,
+    bp, parent,
+  };
+}
+
+function findBlock(name) {
+  return level().blocks.find((x) => x.name === name) || null;
+}
+
+function makeBlock(b) {
+  const el = document.createElement("div");
+  el.className = "blk";
+  el.dataset.k = b.name;
+
+  const n = document.createElement("span");
+  n.className = "n";
+  n.textContent = b.name;
+  el.append(n);
+
+  el.addEventListener("click", () => {
+    const cur = findBlock(el.dataset.k);
+    if (!cur) return;
+    state.sel = cur.name;
+    for (const x of byName.values()) x.classList.toggle("is-sel", x.dataset.k === cur.name);
+    showInfo(cur);
+  });
+
+  el.addEventListener("dblclick", () => {
+    const cur = findBlock(el.dataset.k);
+    if (!cur) return;
+    if (state.path.length) return;                       // 已经是内部层，不再往下钻
+    if (cur.inside && cur.inside.length) {
+      state.path = [cur.name];
+      state.sel = null;
+      render(true);
+      showInfo(cur);
+    } else {
+      showInfo(cur, "这块的内部还没设计。给它加一个 inside 数组就行。");
+    }
+  });
+
+  return el;
+}
+
+/* 只改位置和状态，不删不建 */
+function mount(lv) {
+  const alive = new Set();
+
+  for (const b of lv.blocks) {
+    const a = b.areas[state.bp];
+    if (!a) continue;
+    alive.add(b.name);
+
+    let el = byName.get(b.name);
+    if (!el) {
+      el = makeBlock(b);
+      byName.set(b.name, el);
+      els.page.append(el);
+    }
+
+    el.style.gridColumn = `${a[0]} / ${a[1] + 1}`;
+    el.style.gridRow = `${a[2]} / ${a[3] + 1}`;
+    el.title = b.purpose;
+    el.classList.remove("is-wide", "is-tall", "is-overflow");
+    el.classList.toggle("is-sel", state.sel === b.name);
+    for (const badge of el.querySelectorAll(".badge")) badge.remove();
+  }
+
+  for (const [name, el] of byName) {
+    if (!alive.has(name)) { el.remove(); byName.delete(name); }
+  }
+}
+
+function render(animate) {
+  const lv = level();
+  const first = animate ? cacheRects() : null;
+
+  // 取消旧动画必须和测量在同一拍。放到下一帧再取消，
+  // 中间旧动画还会往前走一两帧，缓存的位置就过期了，接上去就会跳。
+  if (first) {
+    for (const el of byName.values()) {
+      for (const a of el.getAnimations()) a.cancel();
+    }
+  }
+
+  els.back.hidden = state.path.length === 0;
+  els.stage.style.width = bpx(lv.width);
+  els.page.style.setProperty("--cols", lv.cols);
+  els.page.style.setProperty("--rows", lv.rows);
+  els.page.style.setProperty("--row", bpx(lv.bp.row));
+  els.page.style.setProperty("--gap", bpx(lv.bp.gap));
+
+  mount(lv);
+
+  /* 整段同步做完，中间不留任何绘制机会。
+     只要让浏览器在"改完布局"和"补上动画"之间画一帧，就会看到一次硬跳。 */
+  let wide = 0;
+  let tall = 0;
+  let over = 0;
+  for (const el of byName.values()) {
+    const ratio = el.offsetWidth / el.offsetHeight;
+    const issues = [];
+    if (ratio >= 3) { el.classList.add("is-wide"); issues.push("横条"); wide += 1; }
+    else if (ratio <= 1 / 3) { el.classList.add("is-tall"); issues.push("竖条"); tall += 1; }
+    if (el.scrollHeight > el.clientHeight + 1) {
+      el.classList.add("is-overflow"); issues.unshift("装不下"); over += 1;
+    }
+    if (issues.length) {
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.textContent = issues[0];
+      el.append(badge);
+    }
+  }
+
+  els.stat.textContent = `${byName.size} 块`
+    + (wide ? ` · 横条 ${wide}` : "")
+    + (tall ? ` · 竖条 ${tall}` : "")
+    + (over ? ` · 装不下 ${over}` : "");
+
+  fit();
+  if (first) flip(first);
+}
+
+function fit() {
+  const lv = level();
+  const s = Math.min(1, (els.viewport.clientWidth - 48) / lv.width);
+  stageScale = s;
+  els.stage.style.transform = `scale(${s})`;
+  els.fit.style.width = bpx(lv.width * s);
+  els.fit.style.height = bpx(els.stage.offsetHeight * s);
+}
+
+/* 量当前视觉位置：包含正在跑的动画，这才是"此刻它在哪" */
+function cacheRects() {
+  const m = new Map();
+  for (const [name, el] of byName) {
+    if (!el.isConnected) continue;
+    const r = el.getBoundingClientRect();
+    m.set(name, { l: r.left, t: r.top, w: r.width, h: r.height });
+  }
+  return m;
+}
+
+/* FLIP：从"此刻的视觉位置"接到"新的布局位置"，打断也能接得上 */
+function flip(first) {
+  if (reduceMotion) return;
+  const s = stageScale || 1;
+
+  for (const [name, el] of byName) {
+    const f = first.get(name);
+    if (!f) continue;
+
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+
+    // 视觉差值折算回布局坐标（块在缩放过的舞台里）
+    const dx = (f.l - r.left) / s;
+    const dy = (f.t - r.top) / s;
+    const sx = f.w / r.width;
+    const sy = f.h / r.height;
+
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5
+      && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) continue;
+
+    el.animate(
+      [{ transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transform: "none" }],
+      { duration: DURATION, easing: SPRING },
+    );
+  }
+}
+
+function showInfo(b, note) {
+  const a = b.areas[state.bp];
+  const wrap = document.createElement("div");
+  wrap.className = "ins-body";
+
+  const crumb = document.createElement("p");
+  crumb.className = "ins-crumb";
+  crumb.textContent = state.path.length ? `全部 › ${[...state.path, b.name].join(" › ")}` : b.name;
+  wrap.append(crumb);
+
+  const h = document.createElement("h2");
+  h.textContent = b.name;
+  wrap.append(h);
+
+  const p = document.createElement("p");
+  p.className = "ins-purpose";
+  p.textContent = b.purpose || "";
+  wrap.append(p);
+
+  const rows = [["列", `${a[0]}–${a[1]}`], ["行", `${a[2]}–${a[3]}`]];
+  if (b.items && b.items.length) rows.push(["装什么", b.items.join("、")]);
+  if (b.inside && b.inside.length) rows.push(["内部", `${b.inside.length} 个子块`]);
+
+  const dl = document.createElement("dl");
+  dl.className = "kv";
+  for (const [k, v] of rows) {
+    const dt = document.createElement("dt");
+    dt.textContent = k;
+    const dd = document.createElement("dd");
+    dd.textContent = v;
+    dl.append(dt, dd);
+  }
+  wrap.append(dl);
+
+  const hint = document.createElement("p");
+  hint.className = "ins-hint";
+  hint.textContent = note
+    || (state.path.length
+      ? "这一层的坐标用这块自己的格子。"
+      : (b.inside && b.inside.length ? "双击进入这块的内部设计。" : "双击试试。"));
+  wrap.append(hint);
+
+  els.ins.replaceChildren(wrap);
+}
+
+els.seg.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-k]");
+  if (!btn) return;
+  state.bp = btn.dataset.k;
+  for (const b of els.seg.children) b.setAttribute("aria-pressed", String(b === btn));
+  render(true);
+});
+
+els.back.addEventListener("click", () => {
+  state.path = [];
+  state.sel = null;
+  byName.clear();
+  els.page.replaceChildren();
+  els.ins.innerHTML = '<p class="ins-empty">点一个灰白块看详情。<br>双击进入这块的内部设计。</p>';
+  render(false);
+});
+
+window.addEventListener("resize", fit);
+
+render(false);
+</script>
+</body>
+</html>

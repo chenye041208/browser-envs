@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "benv"
+version = "0.1.0"
+description = "按项目隔离的浏览器实例服务：一个固定端口 + 随机实例 ID"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+benv = "benv.cli:main"
+
+[tool.setuptools]
+packages = ["benv"]
+
+[tool.setuptools.package-data]
+benv = ["web/*"]

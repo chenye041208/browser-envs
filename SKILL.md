@@ -1,0 +1,110 @@
+---
+name: browser-envs
+description: 管理按项目隔离的浏览器实例。需要给不同项目各自一份登录态、或要让 MCP 客户端连浏览器时使用：检查依赖、注册数据目录、启动固定端口服务、创建实例并拿到 MCP 地址。
+---
+
+# 浏览器实例服务（benv）
+
+每个实例 = 一份独立 Chrome profile。所有实例共用本机一个固定端口，靠地址末段区分：
+
+```
+http://127.0.0.1:8930/<实例ID>
+```
+
+实例 ID 是随机生成的，不可改、不可读；名称和备注只是给人看的标签。
+
+## 什么时候用
+
+- 要给某个项目单独一份浏览器登录态
+- 客户端（Claude Code / Cursor 等）需要连浏览器，但不想让登录态互相污染
+- 排查「连不上 MCP」「登录态串了」
+
+## 五步
+
+> 命令都在项目根目录执行（`python -m benv ...`）。
+> 也可以先 `pip install -e .`，之后直接用 `benv check` / `benv init` / `benv serve`。
+
+### 1. 检查依赖
+
+```powershell
+python -m benv check
+```
+
+逐项检查 Python（3.10+）、Node（20+）、`@playwright/mcp`（0.0.86）、Chrome、注册状态。
+缺什么会连安装命令一起打印出来。**这一步没过就不要往下走。**
+
+### 2. 注册
+
+```powershell
+python -m benv init --home D:\data\browser-envs
+```
+
+只问一件事：浏览器数据放哪。会建目录、写 `config.json`（监听 `127.0.0.1:8930`）、登记指针文件。
+
+### 3. 启动服务
+
+```powershell
+python -m benv serve
+```
+
+前台常驻，Ctrl+C 停。服务不在跑，所有客户端都连不上。
+
+### 4. 建实例
+
+打开 `http://127.0.0.1:8930/`，填名称和备注，点新建；或走接口：
+
+```powershell
+curl.exe -X POST http://127.0.0.1:8930/api/instances ^
+  -H "content-type: application/json" ^
+  -d "{\"name\":\"CRM 后台\",\"note\":\"客户系统\"}"
+```
+
+返回里带 `id` 和 `url`。
+
+### 5. 配客户端
+
+把那一条地址贴进客户端的 MCP 配置：
+
+```json
+{"mcpServers":{"browser":{"url":"http://127.0.0.1:8930/ag7k2m9p4x1t"}}}
+```
+
+之后正常用。实例没启动时，第一次请求会自动拉起（约 1 秒），空闲 30 分钟自动回收。
+
+## 排障
+
+| 现象 | 先看什么 |
+| --- | --- |
+| 客户端连接被拒 | 服务在不在跑：`python -m benv check` |
+| 浏览器起不来 | `<数据目录>\logs\<实例ID>\*.err.log` |
+| 端口被占 | 换端口要同时改 `config.json` 与客户端地址 |
+| 登录态不对 | 确认地址里的是这个项目的实例 ID，不是别的 |
+
+## 命令行
+
+| 命令 | 作用 |
+| --- | --- |
+| `python -m benv check [--json]` | 依赖与注册自检 |
+| `python -m benv init --home <目录>` | 注册 |
+| `python -m benv serve` | 启动服务 |
+| `python -m benv status [--json]` | 看配置与实例 |
+
+实例的增删改在管理页或 `/api/instances` 上做。
+
+## 数据在哪
+
+```
+<数据目录>/
+├── config.json
+├── instances.json
+├── profiles/<实例ID>/     Chrome profile（登录态在这）
+├── logs/
+└── state/
+```
+
+删实例会连 profile 一起删，不可恢复。
+
+## 注意
+
+- **一个实例同一时间只服务一条在用会话**：第二个客户端连得上，但真正操作浏览器时会报 `Browser is already in use`。浏览器空闲 10 分钟会自己关掉，之后别的客户端就能接管；要并发就给两个项目各开一个实例、各配一条地址。
+- 服务默认只监听 `127.0.0.1`；要让别的机器连，改 `config.json` 里的 `host`，并自行处理防火墙。

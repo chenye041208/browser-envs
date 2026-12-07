@@ -1,0 +1,168 @@
+/* ============================================================================
+   取值都在这一个文件里。别的文件不写颜色和尺寸。
+   ========================================================================== */
+
+:root {
+  --bg: #f4f4f5;
+  --block: #ffffff;
+  --line: #dedede;
+  --line-strong: #c9c9cb;
+  --ink: #1c1c1e;
+  --ink-2: #6b6b6e;
+  --ink-3: #9d9da0;
+  --warn: #c2410c;
+
+  --gap: 12px;
+  --radius: 6px;
+  --pad: 12px;
+  --rail: 300px;
+
+  --font: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+
+  --t-xs: 11px;
+  --t-sm: 12px;
+  --t-md: 14px;
+  --t-lg: 17px;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--t-md);
+  color: var(--ink);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ---------- 顶部 ---------- */
+.bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--pad);
+  padding: 10px var(--pad);
+  background: var(--block);
+  border-bottom: 1px solid var(--line);
+}
+.bar-title { font-weight: 600; }
+.bar-stat { margin-left: auto; font-family: var(--mono); font-size: var(--t-sm); color: var(--ink-2); }
+
+.btn-back {
+  font: inherit;
+  font-size: var(--t-sm);
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--block);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.btn-back:hover { color: var(--ink); border-color: var(--line-strong); }
+
+.seg { display: flex; gap: 2px; background: var(--bg); border-radius: var(--radius); padding: 2px; }
+.seg button {
+  font: inherit;
+  font-size: var(--t-sm);
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--block); color: var(--ink); }
+
+/* ---------- 左右两栏 ---------- */
+.shell {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr var(--rail);
+}
+
+.viewport { overflow: auto; padding: 24px; display: flex; }
+.fit { margin: auto; transform-origin: top left; }
+.stage { transform-origin: top left; }
+
+.page {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--rows), var(--row));
+  gap: var(--gap);
+}
+
+/* ---------- 灰白块：只放名字 ---------- */
+.blk {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  padding: var(--pad);
+  background: var(--block);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+  transform-origin: 0 0;
+}
+.blk:hover { border-color: var(--line-strong); }
+.blk.is-sel { border-color: var(--ink-3); box-shadow: 0 0 0 2px var(--line-strong); }
+
+.n { font-size: var(--t-md); font-weight: 500; }
+
+/* 诊断：横条 / 竖条 / 装不下 */
+.blk.is-wide, .blk.is-tall { border-color: var(--warn); border-style: dashed; }
+.blk.is-overflow { border-color: var(--warn); border-style: solid; }
+.badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: var(--t-xs);
+  color: var(--warn);
+  background: var(--block);
+  padding: 0 2px;
+}
+
+/* ---------- 右侧信息 ---------- */
+.ins {
+  border-left: 1px solid var(--line);
+  background: var(--block);
+  padding: var(--pad);
+  overflow: auto;
+}
+.ins-empty { color: var(--ink-3); font-size: var(--t-sm); line-height: 1.8; margin: 0; }
+.ins-body { display: block; }
+.ins-crumb { margin: 0 0 6px; font-size: var(--t-sm); color: var(--ink-3); }
+.ins h2 { margin: 0 0 2px; font-size: var(--t-lg); font-weight: 600; }
+.ins-purpose { margin: 0 0 12px; font-size: var(--t-sm); color: var(--ink-2); line-height: 1.6; }
+
+.kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: var(--t-sm);
+}
+.kv dt { color: var(--ink-3); }
+.kv dd { margin: 0; color: var(--ink); line-height: 1.5; }
+
+.ins-hint {
+  margin: 16px 0 0;
+  font-size: var(--t-sm);
+  color: var(--ink-3);
+  line-height: 1.7;
+}
+
+/* ---------- 窄窗口：侧栏落到下面 ---------- */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+  .ins { border-left: 0; border-top: 1px solid var(--line); max-height: 40vh; }
+}

@@ -1,0 +1,21 @@
+# 运行数据
+data/
+
+# 本地测试目录
+.tmp-*/
+
+# Playwright MCP 的产物（正常应在数据目录里，这里是兜底）
+.playwright-mcp/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
