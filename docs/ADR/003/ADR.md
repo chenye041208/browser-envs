@@ -120,3 +120,7 @@
 - 2026-12-07 发布 v0.1.0：推 tag 成功触发 workflow（[run 47800662498](https://github.com/chenye041208/browser-envs/actions/runs/47800662498)），
   附件 `benv-skill-0.1.0.zip` 53 816 字节、sha256 `a4997497…4726`；匿名下载 200，
   解压 22 个文件与 tag 提交逐字节一致，按分发包实跑 50/50。证据见 [PLAN.md](PLAN.md)。
+- 2026-12-07 发布 v0.1.1（补丁，[run 47806051091](https://github.com/chenye041208/browser-envs/actions/runs/47806051091)）：
+  后台运行的两个缺陷——`check`/`children` 的子进程没带 `CREATE_NO_WINDOW`（`pythonw` 下会闪控制台窗口）、
+  无控制台时 `sys.stdout` 为 `None` 直接崩——一并修掉，输出改落 `<数据目录>\logs\`；
+  `SKILL.md` 增加「按需启动与停止」，不提供开机自启。附件 54 751 字节，匿名下载与 tag 逐字节一致。

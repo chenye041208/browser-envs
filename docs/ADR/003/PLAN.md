@@ -62,6 +62,9 @@ CI 只跑 git 与 python3，不装 Node / 浏览器；包内容清单用 `git ls
 
 `v0.1.0` 试跑：五步全绿，推 tag 到附件可下载约 9 秒（[run 47800662498](https://github.com/chenye041208/browser-envs/actions/runs/47800662498)）。
 
+`v0.1.1` 复验：同一 workflow 再跑一次全绿（[run 47806051091](https://github.com/chenye041208/browser-envs/actions/runs/47806051091)），
+附件 `benv-skill-0.1.1.zip` 54 751 字节；匿名下载后与 tag `v0.1.1` 逐字节比对一致，装进全局库后从该目录起服务，health 5/5。
+
 **Release 附件（匿名下载，6/6 通过）**
 
 - 不带任何登录态 `GET .../releases/download/v0.1.0/benv-skill-0.1.0.zip` → 200，53 816 字节。
