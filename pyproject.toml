@@ -16,4 +16,4 @@ benv = "benv.backend.cli:main"
 packages = ["benv", "benv.backend"]
 
 [tool.setuptools.package-data]
-benv = ["frontend/*"]
+benv = ["frontend/*", "frontend/css/*", "frontend/js/*"]
