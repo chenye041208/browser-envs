@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>浏览器实例</title>
+<link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+<main>
+  <h1>浏览器实例</h1>
+  <p class="sub" id="meta">正在连接…</p>
+
+  <form id="create">
+    <input id="name" placeholder="名称，例如 CRM 后台" required />
+    <input id="note" placeholder="备注（可选）" />
+    <button type="submit">新建实例</button>
+  </form>
+
+  <table id="list">
+    <thead>
+      <tr><th>名称</th><th>ID</th><th>状态</th><th>MCP 地址</th><th></th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
