@@ -2,7 +2,7 @@
 
 路由：
     /                        管理页
-    /app.js                  管理页脚本
+    /css/<文件>、/js/<文件>   管理页样式与脚本（只认这两个目录与对应扩展名）
     /api/*                   管理接口
     /<实例ID>[/...]          该实例的 MCP 服务
 """
@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -24,6 +25,13 @@ from .registry import Instance, Registry
 
 MAX_BODY = 8 * 1024 * 1024
 WEB_DIR = Path(__file__).resolve().parent.parent / "frontend"
+ASSET_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+}
+ASSET_DIRS = {"css": ".css", "js": ".js"}
+ASSET_NAME = re.compile(r"^[A-Za-z0-9_-]+$")
 
 REASONS = {
     200: "OK",
@@ -103,11 +111,10 @@ class BenvServer:
             query = f"?{split.query}" if split.query else ""
 
             if path in ("/", "/index.html"):
-                return await self._send_file(writer, WEB_DIR / "index.html", "text/html; charset=utf-8")
-            if path == "/app.js":
-                return await self._send_file(writer, WEB_DIR / "app.js", "application/javascript; charset=utf-8")
-            if path == "/app.css":
-                return await self._send_file(writer, WEB_DIR / "app.css", "text/css; charset=utf-8")
+                return await self._send_file(writer, WEB_DIR / "index.html", ASSET_TYPES[".html"])
+            asset = _static_asset(path)
+            if asset:
+                return await self._send_file(writer, *asset)
             if path.startswith("/api/"):
                 return await self._api(method, path, query, body, writer)
 
@@ -278,9 +285,11 @@ class BenvServer:
         if not instance:
             return _send_json(writer, 404, {"error": "not_found", "id": instance_id})
         await self.manager.stop(instance_id)
-        profile = Path(instance.profile)
-        # profile 在 <home>/profiles/<id>，连父目录一起删
-        shutil.rmtree(profile.parent, ignore_errors=True)
+        profile = Path(instance.profile).resolve()
+        root = self.config.profiles_dir.resolve()
+        # 只删实例自己的 profile；profiles/ 是共享根目录，连父目录删会清空所有实例的登录态
+        if profile != root and root in profile.parents and profile.is_dir():
+            shutil.rmtree(profile, ignore_errors=True)
         registry.remove(instance_id)
         return _send_json(writer, 200, {"ok": True, "deleted": instance_id})
 
@@ -333,6 +342,23 @@ class BenvServer:
 
 
 # ---------------------------------------------------------------- HTTP 原语
+
+
+def _static_asset(path: str) -> tuple[Path, str] | None:
+    """把 /css/<名>.css、/js/<名>.js 映射到 frontend 下；不认目录穿越、点开头或其它扩展名。"""
+    parts = path.lstrip("/").split("/")
+    if len(parts) != 2:
+        return None
+    folder, filename = parts
+    suffix = ASSET_DIRS.get(folder)
+    if suffix is None or not filename.endswith(suffix):
+        return None
+    if not ASSET_NAME.match(filename[: -len(suffix)]):
+        return None
+    target = WEB_DIR / folder / filename
+    if not target.is_file():
+        return None
+    return target, ASSET_TYPES[suffix]
 
 
 async def _read_request(

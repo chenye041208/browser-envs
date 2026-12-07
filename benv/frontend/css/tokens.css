@@ -1,0 +1,273 @@
+/* tokens.css —— 仅此文件定义颜色、间距、字号、圆角、阴影、动效时长。
+   layout/list/controls 一律引用这里的变量，不写字面量。
+   响应式断点沿用 demo 的 1040 / 900 / 720；为避免在样式表里写 px 字面量，
+   媒体查询写作 65em / 56.25em / 45em（16px 根字号下分别等于 1040 / 900 / 720）。 */
+
+:root {
+  /* 颜色：浅色中性底 + 单一强调色；语义色只表达状态 */
+  --bg: #f4f4f5;
+  --surface: #ffffff;
+  --surface-2: #fafafa;
+  --surface-3: #f1f2f4;
+  --line: #e4e4e7;
+  --line-strong: #d4d4d8;
+  --ink: #18181b;
+  --ink-2: #52525b;
+  --ink-3: #5f5f68;
+  --ink-4: #6b6b74;
+  --accent: #2563eb;
+  --accent-strong: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --on-accent: #ffffff;
+  --success: #15803d;
+  --success-soft: #f0fdf4;
+  --success-line: #bbf7d0;
+  --warning: #b45309;
+  --warning-ink: #92400e;
+  --warning-soft: #fffbeb;
+  --warning-line: #fde68a;
+  --danger: #b91c1c;
+  --danger-strong: #991b1b;
+  --danger-soft: #fef2f2;
+  --danger-line: #fecaca;
+  --code-bg: #1f2329;
+  --code-ink: #e4e7ec;
+  --code-line: #2a3038;
+  --shimmer: #e9eaee;
+  --toast-bg: #18181b;
+  --toast-ink: #fafafa;
+  --backdrop: rgba(24, 24, 27, 0.38);
+
+  /* 字体与字阶 */
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "Cascadia Code", "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
+  --fs-2xs: 10.5px;
+  --fs-xs: 11.5px;
+  --fs-sm: 12px;
+  --fs-md: 12.5px;
+  --fs-base: 13px;
+  --fs-lg: 14px;
+  --fs-xl: 15px;
+  --fs-2xl: 17px;
+  --fs-3xl: 18px;
+  --fs-4xl: 19px;
+  --fs-5xl: 24px;
+  --fs-6xl: 28px;
+  --lh-tight: 1.2;
+  --lh-snug: 1.4;
+  --lh-base: 1.6;
+  --lh-loose: 1.7;
+  --fw-medium: 500;
+  --fw-semi: 600;
+  --fw-bold: 650;
+
+  /* 间距阶梯 */
+  --sp-1: 2px;
+  --sp-2: 4px;
+  --sp-3: 6px;
+  --sp-4: 8px;
+  --sp-5: 10px;
+  --sp-6: 12px;
+  --sp-7: 14px;
+  --sp-8: 16px;
+  --sp-9: 18px;
+  --sp-10: 20px;
+  --sp-11: 22px;
+  --sp-12: 24px;
+  --sp-14: 28px;
+  --sp-16: 32px;
+  --sp-18: 36px;
+  --sp-20: 40px;
+  --sp-24: 48px;
+  --sp-26: 56px;
+  --sp-28: 64px;
+
+  /* 尺寸阶梯 */
+  --sz-2: 2px;
+  --sz-4: 4px;
+  --sz-6: 6px;
+  --sz-7: 7px;
+  --sz-12: 12px;
+  --sz-14: 14px;
+  --sz-16: 16px;
+  --sz-20: 20px;
+  --sz-24: 24px;
+  --sz-26: 26px;
+  --sz-28: 28px;
+  --sz-38: 38px;
+  --sz-46: 46px;
+  --sz-50: 50px;
+
+  /* 图标与描边 */
+  --icon-xs: 13px;
+  --icon-sm: 14px;
+  --icon: 16px;
+  --icon-lg: 20px;
+  --icon-xl: 24px;
+  --dot: var(--sz-7);
+  --border-w: 1px;
+  --focus-w: 2px;
+  --focus-offset: 2px;
+
+  /* 圆角 */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius: 7px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-pill: 999px;
+
+  /* 阴影与焦点环 */
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .04);
+  --shadow-accent: 0 1px 2px rgba(37, 99, 235, .18);
+  --shadow-dot: 0 0 0 3px rgba(21, 128, 61, .08);
+  --shadow-focus-accent: 0 0 0 3px var(--accent-soft);
+  --shadow-focus-danger: 0 0 0 3px var(--danger-soft);
+  --shadow-lg: 0 24px 60px rgba(16, 24, 40, .18), 0 2px 8px rgba(16, 24, 40, .06);
+  --shadow-toast: 0 8px 24px rgba(0, 0, 0, .18);
+
+  /* 动效：时长与曲线 */
+  --dur-press: .06s;
+  --dur-fast: .15s;
+  --dur-base: .18s;
+  --dur-slow: .28s;
+  --dur-dialog: .16s;
+  --dur-spin: .8s;
+  --dur-pulse: 1s;
+  --dur-shimmer: 1.4s;
+  --dur-new-row: 2s;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in-out: ease-in-out;
+  --ease-press: ease-out;
+
+  /* 页面与列宽 */
+  --app-max: 1180px;
+  --app-pad-y: 36px;
+  --app-pad-x: 28px;
+  --app-pad-b: 64px;
+  --app-pad-y-md: 28px;
+  --app-pad-x-md: 22px;
+  --app-pad-b-md: 56px;
+  --app-pad-y-sm: 22px;
+  --app-pad-x-sm: 14px;
+  --app-pad-b-sm: 40px;
+  --col-name: 190px;
+  --col-status: 100px;
+  --col-url: 260px;
+  --col-used: 100px;
+  --col-actions: 190px;
+  --col-name-md: 170px;
+  --col-status-md: 96px;
+  --col-used-md: 92px;
+  --col-actions-md: 176px;
+  --meta-min: 280px;
+
+  /* 控件与浮层 */
+  --btn-pad-y: 9px;
+  --btn-pad-x: 13px;
+  --btn-pad-y-sm: 6px;
+  --btn-pad-x-sm: 9px;
+  --input-pad-y: 9px;
+  --input-pad-x: 11px;
+  --press-shift: 1px;
+  --tap: var(--sz-38);
+  --blur-backdrop: 2px;
+  --dialog-w: 480px;
+  --dialog-inset: 32px;
+  --dialog-inset-y: 48px;
+  --dialog-gap: 16px;
+  --toast-inset: 24px;
+  --toast-inset-sm: 14px;
+  --toast-shift: 8px;
+  --toast-max: calc(100vw - 32px);
+  --z-toast: 100;
+
+  /* 列表内尺寸 */
+  --note-clamp: 2;
+  --empty-steps-max: 760px;
+  --empty-text: 42ch;
+  --error-text: 48ch;
+  --sk-h: 12px;
+  --sk-status-w: 60px;
+  --sk-used-w: 55px;
+  --sk-actions-w: 120px;
+  --sk-actions-h: 24px;
+}
+
+/* ---------------------------------------------------------------- 重置与排版 */
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--fs-lg);
+  line-height: var(--lh-base);
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: var(--accent-soft); color: var(--ink); }
+
+h1, h2, h3, p, dl, dd, dt, ol, ul { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+h1 {
+  margin-bottom: var(--sp-3);
+  font-size: var(--fs-6xl);
+  line-height: var(--lh-tight);
+  font-weight: var(--fw-bold);
+  letter-spacing: -.02em;
+}
+h2 { font-size: var(--fs-xl); font-weight: var(--fw-bold); letter-spacing: -.01em; }
+code, pre { font-family: var(--mono); font-size: var(--fs-xs); }
+button, input, textarea { font: inherit; color: inherit; }
+
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.icon {
+  width: var(--icon);
+  height: var(--icon);
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:where(button, input, summary, [tabindex]):focus-visible {
+  outline: var(--focus-w) solid var(--accent);
+  outline-offset: var(--focus-offset);
+}
+
+/* ---------------------------------------------------------------- 动效 */
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(6px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dialog-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(6px) scale(.985); }
+}
+@keyframes backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes new-row {
+  from { background-color: var(--accent-soft); }
+  to { background-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

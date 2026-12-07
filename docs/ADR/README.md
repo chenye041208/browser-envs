@@ -11,7 +11,9 @@ docs/ADR/
 │   └── ADR.md
 ├── 004/
 │   ├── ADR.md
-│   └── design/            设计稿、可运行 demo、原型
+│   ├── PLAN.md            开发方案、验证证据与例外
+│   ├── design/            设计稿、可运行 demo、原型
+│   └── evidence/          实现验收截图
 └── archive/               已完结的编号目录，编号不复用
     ├── 001/
     │   ├── ADR.md
@@ -48,5 +50,5 @@ docs/ADR/
 | --- | --- | --- | --- |
 | [001](archive/001/) | 浏览器实例服务：固定端口 + 随机实例 ID、管理页与 MCP 同端口、Python 入口 + `@playwright/mcp` 子进程、只用系统 Chrome、两层空闲回收 | 已归档 | [PLAN.md](archive/001/PLAN.md) |
 | [002](archive/002/) | 运行配置文件 `config.json`：白名单键、加载即校验、改完重启 | 已归档 | — |
-| [003](003/) | 版本发布与 SKILL 分发：Git tag + Release 附件、16 个文件、public 仓库 | 草案 | — |
-| [004](004/) | 管理页前端定稿：列表优先、行内详情、三文件约束、删除缺陷修复前置 | 已采纳（实现未开始） | [design/](004/design/) |
+| [003](003/) | 版本发布与 SKILL 分发：Git tag + Release 附件、16 → 22 个文件、public 仓库 | 草案 | — |
+| [004](004/) | 管理页前端定稿：列表优先、行内详情、九文件拆分、删除缺陷修复前置 | 已采纳（已实现） | [design/](004/design/)、[PLAN.md](004/PLAN.md)、[evidence/](004/evidence/) |
